@@ -1,20 +1,41 @@
 <?php
-$nombre=trim($_POST["nombre"]);
+include("conexion.php");
 
-if(strlen($nombre)>100){
+// Obtener los datos del formulario
+$nombre = trim($_POST["nombre"]);
+$correo = trim($_POST["correo"]);
+$telefono = trim($_POST["telefono"]);
+$direccion = trim($_POST["direccion"]);
+$password = $_POST["password"];
+$passwordHash = password_hash($password, PASSWORD_BCRYPT);
 
-die("Nombre demasiado largo");
-
+// Validar nombre
+if (strlen($nombre) > 100) {
+    die("Nombre demasiado largo");
 }
 
-if(!filter_var($correo,FILTER_VALIDATE_EMAIL)){
-
-die("Correo inválido");
-
+// Validar correo
+if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+    die("Correo inválido");
 }
 
-if(strlen($password)<8){
-
-die("Contraseña insegura");
-
+// Validar contraseña
+if (strlen($password) < 8) {
+    die("La contraseña debe tener al menos 8 caracteres");
 }
+
+$stmt = $conexion->prepare("INSERT INTO usuarios (nombre, correo, telefono, direccion, password) VALUES (?, ?, ?, ?, ?)");
+
+$stmt->bind_param("sssss", $nombre, $correo, $telefono, $direccion, $passwordHash);
+
+if ($stmt->execute()) {
+    echo "Usuario registrado correctamente.";
+} else {
+    echo "Error al registrar el usuario.";
+}
+
+$stmt->close();
+$conexion->close();
+
+echo "Validaciones correctas.";
+?>
