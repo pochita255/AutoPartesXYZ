@@ -32,6 +32,7 @@ if ($resultado->num_rows == 1) {
         $stmt->execute();
 
         $_SESSION["usuario"] = $usuario["id"];
+        $_SESSION["ultimo_acceso"] = time();
 
         echo "Inicio de sesión correcto.";
 
