@@ -17,7 +17,19 @@ if ($resultado->num_rows == 1) {
 
     $usuario = $resultado->fetch_assoc();
 
+    // ¿La cuenta sigue bloqueada?
+    if (!empty($usuario["bloqueado_hasta"]) && strtotime($usuario["bloqueado_hasta"]) > time()) {
+
+        die("Cuenta bloqueada temporalmente. Intente nuevamente en 30 segundos.");
+
+    }
+
+    // Contraseña correcta
     if (password_verify($password, $usuario["password"])) {
+
+        $stmt = $conexion->prepare("UPDATE usuarios SET intentos = 0, bloqueado_hasta = NULL WHERE id = ?");
+        $stmt->bind_param("i", $usuario["id"]);
+        $stmt->execute();
 
         $_SESSION["usuario"] = $usuario["id"];
 
@@ -25,7 +37,28 @@ if ($resultado->num_rows == 1) {
 
     } else {
 
-        echo "Credenciales inválidas.";
+        $intentos = $usuario["intentos"] + 1;
+
+        if ($intentos >= 5) {
+
+            // Calcular fecha de bloqueo
+            $bloqueadoHasta = date("Y-m-d H:i:s", strtotime("+30 seconds"));
+
+            $stmt = $conexion->prepare("UPDATE usuarios SET intentos = ?, bloqueado_hasta = ? WHERE id = ?");
+            $stmt->bind_param("isi", $intentos, $bloqueadoHasta, $usuario["id"]);
+            $stmt->execute();
+
+            echo "Cuenta bloqueada durante 30 segundos.";
+
+        } else {
+
+            $stmt = $conexion->prepare("UPDATE usuarios SET intentos = ? WHERE id = ?");
+            $stmt->bind_param("ii", $intentos, $usuario["id"]);
+            $stmt->execute();
+
+            echo "Credenciales inválidas. Intento $intentos de 5.";
+
+        }
 
     }
 
@@ -35,7 +68,5 @@ if ($resultado->num_rows == 1) {
 
 }
 
-$stmt->close();
 $conexion->close();
-
 ?>
